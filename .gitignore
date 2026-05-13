@@ -1,0 +1,78 @@
+# Dependencies
+node_modules/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+.env.example
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# OS & Editor files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+.vscode/
+.vscode-server/
+.idea/
+*.swp
+*.swo
+*~
+.env.swp
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+
+# IDE
+.vscode
+.idea
+*.sublime-workspace
+*.sublime-project
+
+# Testing & Coverage
+coverage/
+.nyc_output/
+lcov.info
+*.lcov
+
+# Temporary & Cache files
+.cache/
+temp/
+tmp/
+*.tmp
+.parcel-cache
+dist-ssr/
+*.egg-info/
+__pycache__/
+.pytest_cache/
+.turbo
+.next/
+
+# Runtime
+.env.production.local
+.env.development.local
+
+# Output of npm pack
+*.tgz
