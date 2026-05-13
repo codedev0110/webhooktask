@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  microsoftAccounts MicrosoftAccount[]
+}
+
+/// One row per connected Outlook / Microsoft 365 mailbox (delegated permissions).
+model MicrosoftAccount {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  microsoftUserId       String
+  email                 String
+  displayName           String?
+  /// AES-GCM ciphertext (includes IV); refresh token never sent to clients.
+  encryptedRefreshToken String
+  encryptedAccessToken  String?
+  accessTokenExpiresAt  DateTime?
+
+  graphSubscriptionId     String?
+  graphSubscriptionExpiry DateTime?
+  /// Opaque value Graph echoes in notifications; we verify HMAC using this + user id.
+  subscriptionClientStateSecret String @default(cuid())
+
+  /// Delta link for incremental sync (optimization).
+  deltaLink String? @db.Text
+
+  lastPollAt          DateTime?
+  webhookFailureCount Int       @default(0)
+  /// When true, worker polls aggressively until webhook recovers.
+  pollingEnabled      Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  processedMessages ProcessedMessage[]
+
+  @@unique([userId, microsoftUserId])
+  @@index([userId])
+}
+
+/// Dedupe for webhook + polling paths — Graph message id per mailbox.
+model ProcessedMessage {
+  id                 String           @id @default(cuid())
+  microsoftAccountId String
+  account            MicrosoftAccount @relation(fields: [microsoftAccountId], references: [id], onDelete: Cascade)
+  graphMessageId     String
+  /// webhook | poll | delta
+  source             String           @default("unknown")
+  processedAt        DateTime         @default(now())
+
+  @@unique([microsoftAccountId, graphMessageId])
+  @@index([microsoftAccountId])
+}
