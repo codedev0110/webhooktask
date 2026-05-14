@@ -28,7 +28,7 @@ export function WorkspacePage() {
   const [error, setError] = useState<string | null>(null);
   const [composeOpen, setComposeOpen] = useState(false);
 
-  const activeAccountId = routeAccountId ?? accounts[0]?.id;
+  const activeAccountId = routeAccountId ?? accounts?.[0]?.id;
 
   const logout = () => {
     localStorage.removeItem(SESSION_KEY);
@@ -45,7 +45,7 @@ export function WorkspacePage() {
         ]);
         if (cancelled) return;
         setUser(meRes.data.user);
-        setAccounts(accRes.data.accounts);
+        setAccounts(accRes.data.accounts ?? []);
       } catch {
         if (!cancelled) logout();
       } finally {
@@ -59,8 +59,8 @@ export function WorkspacePage() {
   }, []);
 
   useEffect(() => {
-    if (!bootLoading && accounts.length > 0 && !routeAccountId) {
-      navigate(`/app/${accounts[0].id}`, { replace: true });
+    if (!bootLoading && (accounts ?? []).length > 0 && !routeAccountId) {
+      navigate(`/app/${accounts?.[0]?.id}`, { replace: true });
     }
   }, [bootLoading, accounts, routeAccountId, navigate]);
 
@@ -77,8 +77,9 @@ export function WorkspacePage() {
           },
         },
       );
-      setMessages((prev) => (cursor ? [...prev, ...res.data.messages] : res.data.messages));
-      setNextLink(res.data.nextLink);
+      const messageList = res.data.messages ?? res.data.value ?? [];
+      setMessages((prev) => (cursor ? [...prev, ...messageList] : messageList));
+      setNextLink(res.data.nextLink ?? (res.data as any)["@odata.nextLink"] ?? null);
     } catch (e: unknown) {
       setError(
         typeof e === "object" && e !== null && "message" in e
@@ -144,9 +145,21 @@ export function WorkspacePage() {
   const refreshAccounts = async () => {
     try {
       const accRes = await http.get<{ accounts: MicrosoftAccountSummary[] }>("/api/v1/accounts");
-      setAccounts(accRes.data.accounts);
+      setAccounts(accRes.data.accounts ?? []);
     } catch {
       logout();
+    }
+  };
+
+  const addMailbox = async () => {
+    try {
+      const response = await http.get<{ url: string }>("/api/auth/microsoft");
+      if (response.data.url) {
+        window.location.href = response.data.url;
+      }
+    } catch (e: unknown) {
+      console.error("Failed to get Microsoft OAuth URL:", e);
+      setError("Failed to connect mailbox");
     }
   };
 
@@ -181,11 +194,11 @@ export function WorkspacePage() {
       <div className="workspace-body">
         <aside className="accounts">
           <p className="eyebrow">Mailboxes</p>
-          {accounts.length === 0 ? (
+          {(accounts ?? []).length === 0 ? (
             <p className="muted small">No accounts connected.</p>
           ) : (
             <ul>
-              {accounts.map((a) => (
+              {(accounts ?? []).map((a) => (
                 <li key={a.id}>
                   <button
                     type="button"
@@ -202,9 +215,9 @@ export function WorkspacePage() {
               ))}
             </ul>
           )}
-          <a className="btn secondary small" href="/login">
+          <button type="button" className="btn secondary small" onClick={() => void addMailbox()}>
             Add mailbox
-          </a>
+          </button>
         </aside>
 
         <section className="list-pane">
@@ -214,7 +227,7 @@ export function WorkspacePage() {
           </div>
           {error && <p className="error-banner">{error}</p>}
           <ul className="msg-list">
-            {messages.map((m) => (
+            {(messages ?? []).map((m) => (
               <li key={m.id}>
                 <button
                   type="button"

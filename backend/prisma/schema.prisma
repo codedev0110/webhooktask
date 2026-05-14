@@ -37,7 +37,7 @@ model MicrosoftAccount {
   subscriptionClientStateSecret String @default(cuid())
 
   /// Delta link for incremental sync (optimization).
-  deltaLink String? @db.Text
+  deltaLink String?
 
   lastPollAt          DateTime?
   webhookFailureCount Int       @default(0)

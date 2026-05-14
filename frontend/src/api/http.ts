@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const baseURL = import.meta.env.VITE_API_BASE_URL ?? "";
+const baseURL = "http://localhost:3000";
 
 export const SESSION_KEY = "ems_session";
 

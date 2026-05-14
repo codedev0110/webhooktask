@@ -8,6 +8,7 @@ import helmet from "helmet";
 import { env } from "./config/env.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
 import { apiRouter } from "./routes/apiRoutes.js";
+import { authRouter } from "./routes/authRoutes.js";
 import { oauthRouter } from "./routes/oauthRoutes.js";
 import { webhookRouter } from "./routes/webhookRoutes.js";
 import { errorMiddleware } from "./middlewares/errorMiddleware.js";
@@ -53,6 +54,7 @@ app.use(express.json({ limit: "1mb" }));
 
 app.use("/omnichannel/emails/microsoft", oauthRouter);
 
+app.use("/api/auth", authRouter);
 app.use("/api/v1", apiLimiter, apiRouter);
 
 app.use(errorMiddleware);

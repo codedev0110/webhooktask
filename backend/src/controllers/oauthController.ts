@@ -26,6 +26,18 @@ export async function authorizeMicrosoft(_req: Request, res: Response): Promise<
   res.redirect(url);
 }
 
+export async function getMicrosoftAuthUrl(_req: Request, res: Response): Promise<void> {
+  const state = signOAuthState();
+  const msal = getMsalApp();
+  const url = await msal.getAuthCodeUrl({
+    scopes: GRAPH_SCOPES,
+    redirectUri: env().MICROSOFT_REDIRECT_URI,
+    state,
+    prompt: "consent",
+  });
+  res.json({ url });
+}
+
 export async function microsoftCallback(req: Request, res: Response): Promise<void> {
   const { code, state, error, error_description: errorDescription } = req.query;
 
@@ -62,6 +74,14 @@ export async function microsoftCallback(req: Request, res: Response): Promise<vo
     const me = await bootstrap.api("/me").select("id,mail,userPrincipalName,displayName").get();
     const email = (me.mail ?? me.userPrincipalName) as string;
     const microsoftUserId = me.id as string;
+
+    logger.info("oauth_me_details", {
+      microsoftUserId,
+      mail: me.mail,
+      userPrincipalName: me.userPrincipalName,
+      displayName: me.displayName,
+      selectedEmail: email,
+    });
 
     const user = await prisma.user.upsert({
       where: { email },

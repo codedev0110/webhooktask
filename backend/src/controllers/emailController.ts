@@ -6,6 +6,7 @@ import {
   listInboxMessages,
   replyToMessage,
   sendMail,
+  getAllMailFolders,
 } from "../integrations/microsoftGraph/emailGraphService.js";
 import { TokenRefreshError } from "../services/tokenService.js";
 import { z } from "zod";
@@ -41,6 +42,7 @@ export async function listMessages(req: AuthedRequest, res: Response): Promise<v
       top: Number.isFinite(top) ? top : 25,
       nextLink: nextLink ?? null,
     });
+    console.log('MESSAGES RESPONSE:', JSON.stringify(page, null, 2));
     res.json(page);
   } catch (err) {
     if (err instanceof TokenRefreshError) {
@@ -132,4 +134,26 @@ export async function reply(req: AuthedRequest, res: Response): Promise<void> {
     replyAll: parsed.data.replyAll,
   });
   res.status(204).end();
+}
+
+export async function debugFolders(req: AuthedRequest, res: Response): Promise<void> {
+  const userId = req.auth!.sub;
+  const accountId = paramString(req.params.accountId);
+
+  const account = await loadOwnedAccount(userId, accountId);
+  if (!account) {
+    res.status(404).json({ error: "Account not found" });
+    return;
+  }
+
+  try {
+    const folders = await getAllMailFolders(account);
+    res.json({ folders });
+  } catch (err) {
+    if (err instanceof TokenRefreshError) {
+      res.status(401).json({ error: err.message, code: err.code });
+      return;
+    }
+    throw err;
+  }
 }
